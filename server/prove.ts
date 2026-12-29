@@ -1,6 +1,6 @@
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
-import { DEFAULT_HTTP_PORT } from './catalog.js'
+import { DEFAULT_HTTP_PORT } from './catalog'
 
 const mode = process.argv.includes('--stdio') ? 'stdio' : 'http'
 const httpUrl = process.env.MCP_HTTP_URL ?? `http://127.0.0.1:${DEFAULT_HTTP_PORT}/mcp`

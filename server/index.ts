@@ -1,5 +1,5 @@
-import { startHttpServer } from './http.js'
-import { setRuntime } from './log.js'
+import { startHttpServer } from './http'
+import { setRuntime } from './log'
 
 setRuntime({ mode: 'http' })
 

@@ -1,9 +1,21 @@
 import { McpServer } from '@modelcontextprotocol/server'
 import * as z from 'zod/v4'
-import { catalog, SERVER_NAME, SERVER_VERSION } from './catalog.js'
-import { getStatus, timed, type TransportName } from './log.js'
+import { catalog, SERVER_NAME, SERVER_VERSION } from './catalog'
+import { getStatus, timed, type TransportName } from './log'
 
-export function createMockServer(transport: TransportName): McpServer {
+type Timed = <T>(
+  meta: { transport: TransportName; kind: 'tool' | 'resource' | 'prompt'; name: string; request: unknown },
+  work: () => Promise<T> | T,
+) => Promise<T>
+
+type StatusReader = () => ReturnType<typeof getStatus> | Promise<ReturnType<typeof getStatus>>
+
+export function createMockServer(
+  transport: TransportName,
+  options?: { timed?: Timed; getStatus?: StatusReader },
+): McpServer {
+  const run = options?.timed ?? timed
+  const readStatus = options?.getStatus ?? getStatus
   const server = new McpServer({
     name: SERVER_NAME,
     version: SERVER_VERSION,
@@ -19,7 +31,7 @@ export function createMockServer(transport: TransportName): McpServer {
       }),
     },
     async ({ message }) =>
-      timed({ transport, kind: 'tool', name: 'echo', request: { message } }, () => ({
+      run({ transport, kind: 'tool', name: 'echo', request: { message } }, () => ({
         content: [{ type: 'text' as const, text: `echo: ${message}` }],
       })),
   )
@@ -35,7 +47,7 @@ export function createMockServer(transport: TransportName): McpServer {
       }),
     },
     async ({ a, b }) =>
-      timed({ transport, kind: 'tool', name: 'add', request: { a, b } }, () => ({
+      run({ transport, kind: 'tool', name: 'add', request: { a, b } }, () => ({
         content: [{ type: 'text' as const, text: String(a + b) }],
       })),
   )
@@ -49,12 +61,12 @@ export function createMockServer(transport: TransportName): McpServer {
       mimeType: 'application/json',
     },
     async (uri) =>
-      timed({ transport, kind: 'resource', name: 'status', request: { uri: uri.href } }, () => ({
+      run({ transport, kind: 'resource', name: 'status', request: { uri: uri.href } }, async () => ({
         contents: [
           {
             uri: uri.href,
             mimeType: 'application/json',
-            text: JSON.stringify(getStatus(), null, 2),
+            text: JSON.stringify(await readStatus(), null, 2),
           },
         ],
       })),
@@ -70,7 +82,7 @@ export function createMockServer(transport: TransportName): McpServer {
       }),
     },
     async ({ message }) =>
-      timed(
+      run(
         { transport, kind: 'prompt', name: 'prove-echo', request: { message: message ?? null } },
         () => {
           const text = message?.trim() || 'hello from echo-bench'

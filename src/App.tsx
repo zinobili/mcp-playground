@@ -1,3 +1,5 @@
+'use client'
+
 import { useEffect, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -91,6 +93,7 @@ export default function App() {
         setStatus(nextStatus)
         setCatalog(nextCatalog)
         setEvents(nextLog.events)
+        setLive(true)
         setError(null)
       } catch (cause) {
         if (cancelled) return
@@ -102,37 +105,22 @@ export default function App() {
 
     void load()
     const poll = window.setInterval(() => {
-      void fetchStatus()
-        .then((next) => {
-          if (!cancelled) setStatus(next)
+      void Promise.all([fetchStatus(), fetchLog()])
+        .then(([nextStatus, nextLog]) => {
+          if (cancelled) return
+          setStatus(nextStatus)
+          setEvents(nextLog.events)
+          setLive(true)
+          setError(null)
         })
-        .catch(() => undefined)
-    }, 4000)
-
-    const source = new EventSource('/api/events')
-    source.addEventListener('snapshot', (event) => {
-      const payload = JSON.parse((event as MessageEvent).data) as {
-        events: LogEvent[]
-        status: Status
-      }
-      setEvents(payload.events)
-      setStatus(payload.status)
-      setLive(true)
-      setError(null)
-    })
-    source.addEventListener('call', (event) => {
-      const payload = JSON.parse((event as MessageEvent).data) as LogEvent
-      setEvents((current) => [...current.filter((item) => item.id !== payload.id), payload])
-      setSelectedId(payload.id)
-    })
-    source.onerror = () => {
-      setLive(false)
-    }
+        .catch(() => {
+          if (!cancelled) setLive(false)
+        })
+    }, 1500)
 
     return () => {
       cancelled = true
       window.clearInterval(poll)
-      source.close()
     }
   }, [])
 
@@ -146,7 +134,7 @@ export default function App() {
       <header className="border-b">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-1">
-            <p className="text-xs tracking-[0.2em] text-muted-foreground uppercase">Local mock MCP</p>
+            <p className="text-xs tracking-[0.2em] text-muted-foreground uppercase">Mock MCP</p>
             <h1 className="text-2xl font-medium tracking-tight">Echo Bench</h1>
             <p className="max-w-xl text-sm text-muted-foreground">
               Connect Cursor, call <code className="font-mono">echo</code>, and watch the same request land here.
@@ -168,7 +156,7 @@ export default function App() {
           <Card>
             <CardHeader>
               <CardTitle>Connection</CardTitle>
-              <CardDescription>Cursor can start this process, or you can point it at the local HTTP endpoint.</CardDescription>
+              <CardDescription>Point Cursor at this app&apos;s <code className="font-mono">/mcp</code> URL, or run it locally over stdio.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               {loading ? (
@@ -177,15 +165,22 @@ export default function App() {
                 <div className="space-y-2">
                   <p className="text-destructive">{error}</p>
                   <p className="text-muted-foreground">
-                    Live status needs the local Echo Bench process. Run <code className="font-mono">npm run dev</code> or
-                    connect Cursor, then reload. The catalog below still lists what this mock exposes.
+                    The log page could not reach <code className="font-mono">/api/status</code>. Reload after the server
+                    is running. The catalog below still lists what this mock exposes.
                   </p>
                 </div>
               ) : (
                 <>
                   <Row label="Server" value={`${status?.name} ${status?.version}`} />
                   <Row label="Uptime" value={status ? formatUptime(status.uptimeMs) : '—'} />
-                  <Row label="HTTP MCP" value={status?.httpUrl ? `${status.httpUrl}${status.mcpPath}` : '—'} />
+                  <Row
+                    label="HTTP MCP"
+                    value={
+                      typeof window === 'undefined'
+                        ? '/mcp'
+                        : `${window.location.origin}${status?.mcpPath ?? '/mcp'}`
+                    }
+                  />
                   <Row label="Calls" value={String(status?.eventCount ?? 0)} />
                   <Row
                     label="Last event"

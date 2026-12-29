@@ -3,9 +3,9 @@ import path from 'node:path'
 import { createMcpHandler } from '@modelcontextprotocol/server'
 import { localhostHostValidation, localhostOriginValidation, toNodeHandler } from '@modelcontextprotocol/node'
 import express from 'express'
-import { catalog, DEFAULT_HTTP_PORT, SERVER_NAME } from './catalog.js'
-import { getStatus, listEvents, setRuntime, subscribe } from './log.js'
-import { createMockServer } from './mcp.js'
+import { catalog, DEFAULT_HTTP_PORT, SERVER_NAME } from './catalog'
+import { getStatus, listEvents, setRuntime, subscribe } from './log'
+import { createMockServer } from './mcp'
 
 const repoRoot = path.resolve(import.meta.dirname, '..')
 const distDir = path.join(repoRoot, 'dist')

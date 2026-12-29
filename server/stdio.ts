@@ -1,7 +1,7 @@
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
-import { startHttpServer } from './http.js'
-import { setRuntime } from './log.js'
-import { createMockServer } from './mcp.js'
+import { startHttpServer } from './http'
+import { setRuntime } from './log'
+import { createMockServer } from './mcp'
 
 setRuntime({ mode: 'stdio' })
 
